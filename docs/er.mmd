@@ -1,0 +1,7 @@
+erDiagram
+    city ||--o{ landmark : "находится в"
+    landmark ||--o{ ticket : "продаёт"
+    landmark ||--o{ review : "получает"
+    tour ||--o{ tour_landmark : "включает"
+    landmark ||--o{ tour_landmark : "входит в"
+    tour ||--o{ departure : "выезжает"

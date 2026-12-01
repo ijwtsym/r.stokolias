@@ -1,0 +1,317 @@
+-- План 1: запрос 1 (queries/01_easy.sql)
+Sort  (cost=19.98..20.25 rows=108 width=66) (actual time=0.020..0.021 rows=8.00 loops=1)
+  Sort Key: built_year, name
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=2
+  ->  Bitmap Heap Scan on landmark  (cost=4.98..16.33 rows=108 width=66) (actual time=0.009..0.010 rows=8.00 loops=1)
+        Recheck Cond: ((built_year < 1600) AND is_unesco)
+        Heap Blocks: exact=1
+        Buffers: shared hit=2
+        ->  Bitmap Index Scan on ix_landmark_unesco_year  (cost=0.00..4.96 rows=108 width=0) (actual time=0.003..0.003 rows=8.00 loops=1)
+              Index Cond: (built_year < 1600)
+              Index Searches: 1
+              Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.091 ms
+Execution Time: 0.032 ms
+
+-- План: запрос 2
+Limit  (cost=27.25..27.26 rows=5 width=44) (actual time=0.039..0.040 rows=5.00 loops=1)
+  Buffers: shared hit=4
+  ->  Sort  (cost=27.25..28.86 rows=647 width=44) (actual time=0.038..0.039 rows=5.00 loops=1)
+        Sort Key: height_m DESC, name
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=4
+        ->  Seq Scan on landmark  (cost=0.00..16.50 rows=647 width=44) (actual time=0.008..0.009 rows=8.00 loops=1)
+              Filter: (height_m IS NOT NULL)
+              Rows Removed by Filter: 13
+              Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.118 ms
+Execution Time: 0.051 ms
+
+-- План: запрос 3
+Sort  (cost=26.55..27.09 rows=217 width=66) (actual time=0.026..0.027 rows=12.00 loops=1)
+  Sort Key: avg_visit_minutes, name
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1
+  ->  Seq Scan on landmark  (cost=0.00..18.12 rows=217 width=66) (actual time=0.007..0.009 rows=12.00 loops=1)
+        Filter: (avg_visit_minutes <= 90)
+        Rows Removed by Filter: 9
+        Buffers: shared hit=1
+Planning Time: 0.065 ms
+Execution Time: 0.038 ms
+
+-- План: запрос 4
+Sort  (cost=27.38..27.95 rows=227 width=50) (actual time=0.025..0.025 rows=10.00 loops=1)
+  Sort Key: price_rub DESC, title
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1 dirtied=1
+  ->  Seq Scan on tour  (cost=0.00..18.50 rows=227 width=50) (actual time=0.014..0.016 rows=10.00 loops=1)
+        Filter: (price_rub >= '20000'::numeric)
+        Rows Removed by Filter: 6
+        Buffers: shared hit=1 dirtied=1
+Planning Time: 0.064 ms
+Execution Time: 0.032 ms
+
+-- План: запрос 5
+Sort  (cost=124.79..126.81 rows=810 width=80) (actual time=0.100..0.101 rows=14.00 loops=1)
+  Sort Key: (count(l.landmark_id)) DESC, c.name
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=3 dirtied=2
+  ->  HashAggregate  (cost=75.53..85.66 rows=810 width=80) (actual time=0.072..0.077 rows=14.00 loops=1)
+        Group Key: c.name
+        Batches: 1  Memory Usage: 49kB
+        Buffers: shared hit=3 dirtied=2
+        ->  Hash Right Join  (cost=49.53..69.46 rows=810 width=62) (actual time=0.052..0.060 rows=22.00 loops=1)
+              Hash Cond: (l.city_id = c.city_id)
+              Buffers: shared hit=3 dirtied=2
+              ->  Hash Left Join  (cost=21.30..39.52 rows=650 width=30) (actual time=0.028..0.032 rows=21.00 loops=1)
+                    Hash Cond: (l.landmark_id = t.landmark_id)
+                    Buffers: shared hit=2 dirtied=1
+                    ->  Seq Scan on landmark l  (cost=0.00..16.50 rows=650 width=16) (actual time=0.005..0.006 rows=21.00 loops=1)
+                          Buffers: shared hit=1
+                    ->  Hash  (cost=21.25..21.25 rows=4 width=22) (actual time=0.014..0.014 rows=21.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                          Buffers: shared hit=1 dirtied=1
+                          ->  Seq Scan on ticket t  (cost=0.00..21.25 rows=4 width=22) (actual time=0.008..0.010 rows=21.00 loops=1)
+                                Filter: (visitor_type = 'взрослый'::text)
+                                Rows Removed by Filter: 16
+                                Buffers: shared hit=1 dirtied=1
+              ->  Hash  (cost=18.10..18.10 rows=810 width=40) (actual time=0.020..0.020 rows=14.00 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1 dirtied=1
+                    ->  Seq Scan on city c  (cost=0.00..18.10 rows=810 width=40) (actual time=0.013..0.014 rows=14.00 loops=1)
+                          Buffers: shared hit=1 dirtied=1
+Planning:
+  Buffers: shared hit=22
+Planning Time: 0.203 ms
+Execution Time: 0.145 ms
+
+-- План: запрос 6
+Sort  (cost=67.64..68.18 rows=217 width=80) (actual time=0.071..0.072 rows=11.00 loops=1)
+  Sort Key: (round(avg(r.rating), 2)) DESC, (count(r.review_id)) DESC, l.name
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=2 dirtied=1
+  ->  HashAggregate  (cost=48.92..59.22 rows=217 width=80) (actual time=0.047..0.054 rows=11.00 loops=1)
+        Group Key: l.name
+        Filter: (count(r.review_id) >= 2)
+        Batches: 1  Memory Usage: 49kB
+        Rows Removed by Filter: 10
+        Buffers: shared hit=2 dirtied=1
+        ->  Hash Join  (cost=24.62..43.60 rows=710 width=50) (actual time=0.026..0.031 rows=34.00 loops=1)
+              Hash Cond: (r.landmark_id = l.landmark_id)
+              Buffers: shared hit=2 dirtied=1
+              ->  Seq Scan on review r  (cost=0.00..17.10 rows=710 width=18) (actual time=0.011..0.012 rows=34.00 loops=1)
+                    Buffers: shared hit=1 dirtied=1
+              ->  Hash  (cost=16.50..16.50 rows=650 width=40) (actual time=0.010..0.010 rows=21.00 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on landmark l  (cost=0.00..16.50 rows=650 width=40) (actual time=0.004..0.006 rows=21.00 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=21 dirtied=1
+Planning Time: 0.230 ms
+Execution Time: 0.098 ms
+
+-- План: запрос 7
+Sort  (cost=44.37..44.40 rows=11 width=160) (actual time=0.165..0.166 rows=15.00 loops=1)
+  Sort Key: (sum(t.price_rub)) DESC, tr.title
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=116 dirtied=1
+  ->  GroupAggregate  (cost=43.74..44.18 rows=11 width=160) (actual time=0.131..0.143 rows=15.00 loops=1)
+        Group Key: tr.title
+        Buffers: shared hit=116 dirtied=1
+        ->  Sort  (cost=43.74..43.77 rows=11 width=72) (actual time=0.118..0.120 rows=36.00 loops=1)
+              Sort Key: tr.title
+              Sort Method: quicksort  Memory: 27kB
+              Buffers: shared hit=116 dirtied=1
+              ->  Nested Loop  (cost=21.60..43.55 rows=11 width=72) (actual time=0.051..0.085 rows=36.00 loops=1)
+                    Buffers: shared hit=116 dirtied=1
+                    ->  Nested Loop  (cost=21.45..41.41 rows=11 width=24) (actual time=0.044..0.062 rows=36.00 loops=1)
+                          Buffers: shared hit=44 dirtied=1
+                          ->  Hash Join  (cost=21.30..39.52 rows=4 width=32) (actual time=0.033..0.037 rows=21.00 loops=1)
+                                Hash Cond: (l.landmark_id = t.landmark_id)
+                                Buffers: shared hit=2
+                                ->  Seq Scan on landmark l  (cost=0.00..16.50 rows=650 width=10) (actual time=0.011..0.012 rows=21.00 loops=1)
+                                      Buffers: shared hit=1
+                                ->  Hash  (cost=21.25..21.25 rows=4 width=22) (actual time=0.014..0.015 rows=21.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on ticket t  (cost=0.00..21.25 rows=4 width=22) (actual time=0.008..0.010 rows=21.00 loops=1)
+                                            Filter: (visitor_type = 'взрослый'::text)
+                                            Rows Removed by Filter: 16
+                                            Buffers: shared hit=1
+                          ->  Index Scan using ix_tour_landmark_landmark_id on tour_landmark tl  (cost=0.15..0.38 rows=9 width=16) (actual time=0.001..0.001 rows=1.71 loops=21)
+                                Index Cond: (landmark_id = l.landmark_id)
+                                Index Searches: 21
+                                Buffers: shared hit=42 dirtied=1
+                    ->  Index Scan using tour_pkey on tour tr  (cost=0.15..0.19 rows=1 width=56) (actual time=0.000..0.000 rows=1.00 loops=36)
+                          Index Cond: (tour_id = tl.tour_id)
+                          Index Searches: 36
+                          Buffers: shared hit=72
+Planning:
+  Buffers: shared hit=8
+Planning Time: 0.315 ms
+Execution Time: 0.212 ms
+
+-- План: запрос 8
+Incremental Sort  (cost=130.52..163.96 rows=710 width=104) (actual time=0.117..0.119 rows=21.00 loops=1)
+  Sort Key: rated.region, (rank() OVER w1), rated.name
+  Presorted Key: rated.region
+  Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+  Buffers: shared hit=3
+  ->  WindowAgg  (cost=130.42..144.60 rows=710 width=104) (actual time=0.092..0.100 rows=21.00 loops=1)
+        Window: w1 AS (PARTITION BY rated.region ORDER BY rated.avg_rating ROWS UNBOUNDED PRECEDING)
+        Storage: Memory  Maximum Storage: 17kB
+        Buffers: shared hit=3
+        ->  Sort  (cost=130.40..132.17 rows=710 width=96) (actual time=0.084..0.085 rows=21.00 loops=1)
+              Sort Key: rated.region, rated.avg_rating DESC
+              Sort Method: quicksort  Memory: 26kB
+              Buffers: shared hit=3
+              ->  Subquery Scan on rated  (cost=79.02..96.77 rows=710 width=96) (actual time=0.054..0.061 rows=21.00 loops=1)
+                    Buffers: shared hit=3
+                    ->  HashAggregate  (cost=79.02..89.67 rows=710 width=104) (actual time=0.053..0.059 rows=21.00 loops=1)
+                          Group Key: l.name, c.region
+                          Batches: 1  Memory Usage: 49kB
+                          Buffers: shared hit=3
+                          ->  Hash Join  (cost=52.85..73.70 rows=710 width=74) (actual time=0.033..0.041 rows=34.00 loops=1)
+                                Hash Cond: (l.city_id = c.city_id)
+                                Buffers: shared hit=3
+                                ->  Hash Join  (cost=24.62..43.60 rows=710 width=50) (actual time=0.016..0.022 rows=34.00 loops=1)
+                                      Hash Cond: (r.landmark_id = l.landmark_id)
+                                      Buffers: shared hit=2
+                                      ->  Seq Scan on review r  (cost=0.00..17.10 rows=710 width=10) (actual time=0.003..0.004 rows=34.00 loops=1)
+                                            Buffers: shared hit=1
+                                      ->  Hash  (cost=16.50..16.50 rows=650 width=48) (actual time=0.006..0.006 rows=21.00 loops=1)
+                                            Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                            Buffers: shared hit=1
+                                            ->  Seq Scan on landmark l  (cost=0.00..16.50 rows=650 width=48) (actual time=0.002..0.004 rows=21.00 loops=1)
+                                                  Buffers: shared hit=1
+                                ->  Hash  (cost=18.10..18.10 rows=810 width=40) (actual time=0.012..0.013 rows=14.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on city c  (cost=0.00..18.10 rows=810 width=40) (actual time=0.008..0.009 rows=14.00 loops=1)
+                                            Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.200 ms
+Execution Time: 0.163 ms
+
+-- План: запрос 9
+Sort  (cost=113.08..114.78 rows=680 width=160) (actual time=0.057..0.058 rows=16.00 loops=1)
+  Sort Key: (round((round((tour.price_rub / (tour.duration_days)::numeric), 2) - avg(round((tour.price_rub / (tour.duration_days)::numeric), 2)) OVER w1), 2)) DESC, tour.title
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=1
+  ->  WindowAgg  (cost=48.84..81.09 rows=680 width=160) (actual time=0.035..0.047 rows=16.00 loops=1)
+        Window: w1 AS (PARTITION BY tour.season)
+        Storage: Memory  Maximum Storage: 17kB
+        Buffers: shared hit=1
+        ->  Sort  (cost=48.79..50.49 rows=680 width=82) (actual time=0.021..0.022 rows=16.00 loops=1)
+              Sort Key: tour.season
+              Sort Method: quicksort  Memory: 26kB
+              Buffers: shared hit=1
+              ->  Seq Scan on tour  (cost=0.00..16.80 rows=680 width=82) (actual time=0.007..0.008 rows=16.00 loops=1)
+                    Buffers: shared hit=1
+Planning Time: 0.076 ms
+Execution Time: 0.080 ms
+
+-- План: запрос 10
+Sort  (cost=292.06..293.76 rows=680 width=56) (actual time=0.089..0.090 rows=15.00 loops=1)
+  Sort Key: (count(*) FILTER (WHERE (((lag(l.city_id) OVER w1) IS NOT NULL) AND ((lag(l.city_id) OVER w1) <> l.city_id)))) DESC, t.title
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=3
+  ->  HashAggregate  (cost=253.27..260.07 rows=680 width=56) (actual time=0.071..0.074 rows=15.00 loops=1)
+        Group Key: t.title
+        Batches: 1  Memory Usage: 49kB
+        Buffers: shared hit=3
+        ->  Hash Join  (cost=177.81..235.57 rows=1770 width=56) (actual time=0.050..0.063 rows=36.00 loops=1)
+              Hash Cond: (tl.tour_id = t.tour_id)
+              Buffers: shared hit=3
+              ->  WindowAgg  (cost=152.51..187.89 rows=1770 width=26) (actual time=0.033..0.043 rows=36.00 loops=1)
+                    Window: w1 AS (PARTITION BY tl.tour_id ORDER BY tl.visit_order)
+                    Storage: Memory  Maximum Storage: 17kB
+                    Buffers: shared hit=2
+                    ->  Sort  (cost=152.49..156.92 rows=1770 width=18) (actual time=0.028..0.028 rows=36.00 loops=1)
+                          Sort Key: tl.tour_id, tl.visit_order
+                          Sort Method: quicksort  Memory: 26kB
+                          Buffers: shared hit=2
+                          ->  Hash Join  (cost=24.62..57.00 rows=1770 width=18) (actual time=0.017..0.021 rows=36.00 loops=1)
+                                Hash Cond: (tl.landmark_id = l.landmark_id)
+                                Buffers: shared hit=2
+                                ->  Seq Scan on tour_landmark tl  (cost=0.00..27.70 rows=1770 width=18) (actual time=0.003..0.003 rows=36.00 loops=1)
+                                      Buffers: shared hit=1
+                                ->  Hash  (cost=16.50..16.50 rows=650 width=16) (actual time=0.008..0.008 rows=21.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on landmark l  (cost=0.00..16.50 rows=650 width=16) (actual time=0.004..0.005 rows=21.00 loops=1)
+                                            Buffers: shared hit=1
+              ->  Hash  (cost=16.80..16.80 rows=680 width=40) (actual time=0.012..0.012 rows=16.00 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on tour t  (cost=0.00..16.80 rows=680 width=40) (actual time=0.007..0.008 rows=16.00 loops=1)
+                          Buffers: shared hit=1
+Planning Time: 0.167 ms
+Execution Time: 0.133 ms
+
+-- Подготовка временной таблицы
+create table landmark_big as
+select g as landmark_id,
+       'Объект ' || g as name,
+       (array['крепость','храм','монастырь','музей'])[1 + g % 4] as category,
+       (400 + (g * 37) % 1900)::smallint as built_year,
+       (g % 10 = 0) as is_unesco
+from generate_series(1, 200000) as g;
+analyze landmark_big;
+
+-- Без индекса
+explain (analyze, buffers)
+select name, category, built_year
+from landmark_big
+where is_unesco and built_year < 600
+order by built_year, name;
+
+Sort  (cost=4406.26..4411.44 rows=2074 width=34) (actual time=9.621..9.665 rows=2104.00 loops=1)
+  Sort Key: built_year, name
+  Sort Method: quicksort  Memory: 216kB
+  Buffers: shared hit=1792
+  ->  Seq Scan on landmark_big  (cost=0.00..4292.00 rows=2074 width=34) (actual time=0.025..6.636 rows=2104.00 loops=1)
+        Filter: (is_unesco AND (built_year < 600))
+        Rows Removed by Filter: 197896
+        Buffers: shared hit=1792
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.635 ms
+Execution Time: 9.721 ms
+
+-- Индекс
+create index ix_landmark_big_unesco_year on landmark_big (built_year) where is_unesco;
+analyze landmark_big;
+
+-- С индексом
+explain (analyze, buffers)
+select name, category, built_year
+from landmark_big
+where is_unesco and built_year < 600
+order by built_year, name;
+
+Sort  (cost=2055.31..2060.61 rows=2120 width=35) (actual time=3.929..3.971 rows=2104.00 loops=1)
+  Sort Key: built_year, name
+  Sort Method: quicksort  Memory: 216kB
+  Buffers: shared hit=1225 read=3
+  ->  Bitmap Heap Scan on landmark_big  (cost=28.72..1938.18 rows=2120 width=35) (actual time=0.274..1.016 rows=2104.00 loops=1)
+        Recheck Cond: ((built_year < 600) AND is_unesco)
+        Heap Blocks: exact=1225
+        Buffers: shared hit=1225 read=3
+        ->  Bitmap Index Scan on ix_landmark_big_unesco_year  (cost=0.00..28.19 rows=2120 width=0) (actual time=0.190..0.190 rows=2104.00 loops=1)
+              Index Cond: (built_year < 600)
+              Index Searches: 1
+              Buffers: shared read=3
+Planning:
+  Buffers: shared hit=20 read=1
+Planning Time: 0.588 ms
+Execution Time: 4.051 ms
+
+drop table landmark_big;
